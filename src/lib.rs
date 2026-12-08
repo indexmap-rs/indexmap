@@ -18,6 +18,18 @@
 //! - The [`MutableKeys`][map::MutableKeys] trait, which gives opt-in mutable
 //!   access to map keys, and [`MutableValues`][set::MutableValues] for sets.
 //!
+//! ### Consistency guarantees
+//!
+//! The opt-in [`MutableKeys`][map::MutableKeys] and
+//! [`MutableValues`][set::MutableValues] traits allow keys or set values to be
+//! changed without rehashing. Doing so can leave an [`IndexMap`] with duplicate
+//! keys or an [`IndexSet`] with duplicate values, so these operations are logic
+//! errors rather than memory safety violations. Unsafe code must not rely on
+//! key or value uniqueness if safe code can use those traits.
+//!
+//! Similarly, if a user-provided callback panics during an operation, the map
+//! or set may be left inconsistent unless the operation is unwind-safe.
+//!
 //! ### Feature Flags
 //!
 //! To reduce the amount of compiled code in the crate by default, certain
