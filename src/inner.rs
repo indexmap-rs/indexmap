@@ -170,7 +170,7 @@ impl<K, V> Core<K, V> {
     #[inline]
     pub(crate) fn len(&self) -> usize {
         debug_assert_eq!(self.entries.len(), self.indices.len());
-        self.indices.len()
+        self.entries.len()
     }
 
     #[inline]
