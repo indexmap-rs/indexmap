@@ -207,6 +207,25 @@ impl<K, V, S> IndexMap<K, V, S> {
         self.core.with_entries(f);
     }
 
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn with_entries_for_select_nth_unstable<F>(
+        &mut self,
+        f: F,
+    ) -> (&mut Slice<K, V>, (&K, &mut V), &mut Slice<K, V>)
+    where
+        F: FnOnce(
+            &mut [Bucket<K, V>],
+        ) -> (&mut [Bucket<K, V>], &mut Bucket<K, V>, &mut [Bucket<K, V>]),
+    {
+        let (fst, mid, lst) = self.core.with_entries_for_select_nth_unstable(f);
+
+        (
+            Slice::from_mut_slice(fst),
+            mid.ref_mut(),
+            Slice::from_mut_slice(lst),
+        )
+    }
+
     /// Return the number of elements the map can hold without reallocating.
     ///
     /// This number is a lower bound; the map might be able to hold more,
@@ -1220,19 +1239,11 @@ impl<K, V, S> IndexMap<K, V, S> {
     {
         assert_index_lt(index, self.len());
 
-        self.with_entries(move |entries| {
-            entries.select_nth_unstable_by(index, |e1, e2| {
+        self.with_entries_for_select_nth_unstable(move |entries| {
+            entries.select_nth_unstable_by(index, move |e1, e2| {
                 compare(&e1.key, &e1.value, &e2.key, &e2.value)
-            });
-        });
-
-        let (fst, lst) = self.as_entries_mut().split_at_mut(index);
-        let (at_idx, lst) = lst.split_first_mut().unwrap();
-        (
-            Slice::from_mut_slice(fst),
-            at_idx.ref_mut(),
-            Slice::from_mut_slice(lst),
-        )
+            })
+        })
     }
 
     /// Reorders the map's key-value pairs using a sort-key extraction function,
@@ -1260,8 +1271,10 @@ impl<K, V, S> IndexMap<K, V, S> {
         T: Ord,
         F: FnMut(&K, &V) -> T,
     {
-        self.select_nth_unstable_by(index, |k1, v1, k2, v2| {
-            sort_key(k1, v1).cmp(&sort_key(k2, v2))
+        assert_index_lt(index, self.len());
+
+        self.with_entries_for_select_nth_unstable(move |entries| {
+            entries.select_nth_unstable_by_key(index, move |b| sort_key(&b.key, &b.value))
         })
     }
 
