@@ -17,7 +17,7 @@ pub(crate) fn assert_index_lt(index: usize, len: usize) {
 #[inline(never)]
 #[track_caller]
 fn index_out_of_bounds(index: usize, len: usize) -> ! {
-    panic!("index out of bounds: the len is {len} but the index is {index}");
+    panic!("index out of bounds: the index {index} should be < len {len}");
 }
 
 #[inline]
@@ -32,7 +32,7 @@ pub(crate) fn assert_index_le(index: usize, len: usize) {
 #[inline(never)]
 #[track_caller]
 fn index_out_of_bounds_le(index: usize, len: usize) -> ! {
-    panic!("index out of bounds: the len is {len} but the index is {index}. Expected index <= len");
+    panic!("index out of bounds: the index {index} should be <= len {len}");
 }
 
 #[track_caller]
