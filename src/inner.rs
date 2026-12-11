@@ -629,11 +629,9 @@ impl<K, V> Core<K, V> {
         // Use a heuristic between a full sweep vs. a `find()` for every shifted item.
         let shifted_entries = &self.entries[start..end];
         if shifted_entries.len() > self.indices.capacity() / 2 {
-            // Shift all indices in range.
+            // Shift all indices in range, without a branch that would mispredict.
             for i in &mut self.indices {
-                if start <= *i && *i < end {
-                    *i -= 1;
-                }
+                *i -= usize::from(start <= *i && *i < end);
             }
         } else {
             // Find each entry in range to shift its index.
@@ -651,11 +649,9 @@ impl<K, V> Core<K, V> {
         // Use a heuristic between a full sweep vs. a `find()` for every shifted item.
         let shifted_entries = &self.entries[start..end];
         if shifted_entries.len() > self.indices.capacity() / 2 {
-            // Shift all indices in range.
+            // Shift all indices in range, without a branch that would mispredict.
             for i in &mut self.indices {
-                if start <= *i && *i < end {
-                    *i += 1;
-                }
+                *i += usize::from(start <= *i && *i < end);
             }
         } else {
             // Find each entry in range to shift its index, updated in reverse so
