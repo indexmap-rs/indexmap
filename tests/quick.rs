@@ -761,12 +761,15 @@ quickcheck_limit! {
 
         let mut keys = map.keys();
         let idx_key = keys[idx];
-        for fst in keys.by_ref().take(idx) {
+        for (i, fst) in (0..idx).zip(&mut keys) {
             assert!(*fst <= idx_key);
+            assert_eq!(map.get_index_of(fst), Some(i));
         }
         assert_eq!(*keys.next().unwrap(), idx_key);
-        for lst in keys {
+        assert_eq!(map.get_index_of(&idx_key), Some(idx));
+        for (i, lst) in (idx + 1..).zip(keys) {
             assert!(idx_key <= *lst);
+            assert_eq!(map.get_index_of(lst), Some(i));
         }
     }
 
