@@ -1184,6 +1184,7 @@ impl<K, V, S> IndexMap<K, V, S> {
     ///
     /// Panics when `index >= self.len()`.
     #[allow(clippy::type_complexity)]
+    #[track_caller]
     pub fn select_nth_unstable_keys(
         &mut self,
         index: usize,
@@ -1208,6 +1209,7 @@ impl<K, V, S> IndexMap<K, V, S> {
     ///
     /// Panics when `index >= self.len()`.
     #[allow(clippy::type_complexity)]
+    #[track_caller]
     pub fn select_nth_unstable_by<F>(
         &mut self,
         index: usize,
@@ -1216,6 +1218,8 @@ impl<K, V, S> IndexMap<K, V, S> {
     where
         F: FnMut(&K, &V, &K, &V) -> Ordering,
     {
+        assert_index_lt(index, self.len());
+
         self.with_entries(move |entries| {
             entries.select_nth_unstable_by(index, |e1, e2| {
                 compare(&e1.key, &e1.value, &e2.key, &e2.value)
@@ -1246,6 +1250,7 @@ impl<K, V, S> IndexMap<K, V, S> {
     ///
     /// Panics when `index >= self.len()`.
     #[allow(clippy::type_complexity)]
+    #[track_caller]
     pub fn select_nth_unstable_by_key<T, F>(
         &mut self,
         index: usize,
