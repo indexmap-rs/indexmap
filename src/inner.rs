@@ -143,8 +143,45 @@ impl<K, V> Core<K, V> {
     where
         F: FnOnce(&mut [Bucket<K, V>]),
     {
-        f(&mut self.entries);
-        self.rebuild_hash_table();
+        /// Restores the saved hashes if `f` unwinds, leaving the entries as `f` left them.
+        struct Guard<'a, K, V> {
+            entries: &'a mut [Bucket<K, V>],
+            hashes: Vec<HashValue>,
+            armed: bool,
+        }
+        impl<K, V> Drop for Guard<'_, K, V> {
+            fn drop(&mut self) {
+                if self.armed {
+                    for entry in self.entries.iter_mut() {
+                        entry.hash = self.hashes[entry.hash.0];
+                    }
+                }
+            }
+        }
+
+        // `f` only permutes the entries, so tag each one with its old index in
+        // place of its hash. Then the indices can be remapped without rehashing.
+        let hashes: Vec<HashValue> = (self.entries.iter_mut().enumerate())
+            .map(|(i, entry)| mem::replace(&mut entry.hash, HashValue(i)))
+            .collect();
+        let mut guard = Guard {
+            entries: &mut self.entries,
+            hashes,
+            armed: true,
+        };
+        f(guard.entries);
+        guard.armed = false;
+
+        // Restore the hashes, and reuse their storage to map old to new indices.
+        let mut map = mem::take(&mut guard.hashes);
+        for (new, entry) in guard.entries.iter_mut().enumerate() {
+            let old = entry.hash.0;
+            entry.hash = mem::replace(&mut map[old], HashValue(new));
+        }
+        drop(guard);
+        for i in &mut self.indices {
+            *i = map[*i].0;
+        }
     }
 
     #[allow(clippy::type_complexity)]
