@@ -8,8 +8,8 @@
 //!
 //! ### Highlights
 //!
-//! [`IndexMap`] and [`IndexSet`] are drop-in compatible with the std `HashMap`
-//! and `HashSet`, but they also have some features of note:
+//! [`IndexMap`] and [`IndexSet`] offer many of the same operations as the standard
+//! library's `HashMap` and `HashSet`, with some additional features:
 //!
 //! - The ordering semantics (see their documentation for details)
 //! - Sorting methods and the [`.pop()`][IndexMap::pop] methods.
@@ -17,6 +17,42 @@
 //!   between borrowed and owned versions of keys.
 //! - The [`MutableKeys`][map::MutableKeys] trait, which gives opt-in mutable
 //!   access to map keys, and [`MutableValues`][set::MutableValues] for sets.
+//!
+//! ### Choosing between `IndexMap` and `HashMap`
+//!
+//! Use [`IndexMap`] when insertion order matters or when you need to access an
+//! entry by position. A standard `HashMap` iterates in arbitrary order. In an
+//! `IndexMap`, updating an existing key's value does not move it, but removing
+//! an entry can change the indices of other entries.
+//!
+//! Choose [`swap_remove`][IndexMap::swap_remove] for average **O(1)** removal:
+//! the last entry takes the removed entry's place. Choose
+//! [`shift_remove`][IndexMap::shift_remove] for **O(n)** removal that keeps the
+//! remaining entries in their relative order. Equality compares key-value
+//! pairs, not positions:
+//!
+//! ```
+//! use indexmap::IndexMap;
+//! use std::collections::hash_map::RandomState;
+//!
+//! let mut shifted = IndexMap::with_hasher(RandomState::new());
+//! shifted.extend([('a', 1), ('b', 2), ('c', 3)]);
+//! let mut swapped = shifted.clone();
+//! shifted.shift_remove(&'a');
+//! swapped.swap_remove(&'a');
+//!
+//! assert_eq!(shifted, swapped);
+//! assert_eq!(shifted.get_index(0), Some((&'b', &2)));
+//! assert_eq!(swapped.get_index(0), Some((&'c', &3)));
+//! ```
+//!
+//! The storage layout also matters. `IndexMap` keeps key-value pairs in a
+//! dense sequence and stores their indices in a separate hash table. A full
+//! iteration visits **O(len)** entries; the standard library's current
+//! [`HashMap::iter`](https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.iter)
+//! visits empty buckets too and takes **O(capacity)** time. For lookup by
+//! key, `IndexMap` generally follows an index from the hash table to the
+//! entry, so faster iteration does not imply faster lookups.
 //!
 //! ### Feature Flags
 //!
