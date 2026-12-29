@@ -752,6 +752,25 @@ where
     S: BuildHasher,
 {
     fn drop(&mut self) {
+        // Re-append the tail even if finishing the drain or inserting a
+        // replacement panics, e.g. because the `replace_with` iterator
+        // panics, so that the entries after the spliced range are not lost.
+        struct AppendTail<'a, K, V, S> {
+            map: &'a mut IndexMap<K, V, S>,
+            tail: &'a mut Core<K, V>,
+        }
+
+        impl<K, V, S> Drop for AppendTail<'_, K, V, S> {
+            fn drop(&mut self) {
+                self.map.core.append_unchecked(self.tail);
+            }
+        }
+
+        let guard = AppendTail {
+            map: self.map,
+            tail: &mut self.tail,
+        };
+
         // Finish draining unconsumed items. We don't strictly *have* to do this
         // manually, since we already split it into separate memory, but it will
         // match the drop order of `vec::Splice` items this way.
@@ -762,16 +781,16 @@ where
         while let Some((key, value)) = self.replace_with.next() {
             // Since the tail is disjoint, we can try to update it first,
             // or else insert (update or append) the primary map.
-            let hash = self.map.hash(&key);
-            if let Some(i) = self.tail.get_index_of(hash, &key) {
-                self.tail.as_entries_mut()[i].value = value;
+            let hash = guard.map.hash(&key);
+            if let Some(i) = guard.tail.get_index_of(hash, &key) {
+                guard.tail.as_entries_mut()[i].value = value;
             } else {
-                self.map.core.insert_full(hash, key, value);
+                guard.map.core.insert_full(hash, key, value);
             }
         }
 
         // Finally, re-append the tail
-        self.map.core.append_unchecked(&mut self.tail);
+        drop(guard);
     }
 }
 
