@@ -1268,7 +1268,9 @@ impl<T, S> IndexSet<T, S> {
 
     /// Returns a slice of values in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// Returns `None` if the range is out of bounds. As a half-open range,
+    /// it is in bounds when `0 <= start <= end <= self.len()`, so the full
+    /// range `0..self.len()` and an empty range at the end are valid.
     ///
     /// Computes in **O(1)** time.
     pub fn get_range<R: RangeBounds<usize>>(&self, range: R) -> Option<&Slice<T>> {

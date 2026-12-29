@@ -778,6 +778,16 @@ fn get_range() {
     let slice: &Slice<i32, i32> = result.unwrap();
     assert_eq!(slice.len(), 2);
     assert_eq!(slice, &[(3, 30), (4, 40)]);
+
+    assert_eq!(map.get_range(0..map.len()).unwrap().len(), 5);
+    assert!(map.get_range(map.len()..map.len()).unwrap().is_empty());
+    assert!(map.get_range(0..=map.len()).is_none());
+    assert!(
+        IndexMap::<i32, i32>::new()
+            .get_range(0..0)
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]

@@ -1584,7 +1584,9 @@ impl<K, V, S> IndexMap<K, V, S> {
 
     /// Returns a slice of key-value pairs in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// Returns `None` if the range is out of bounds. As a half-open range,
+    /// it is in bounds when `0 <= start <= end <= self.len()`, so the full
+    /// range `0..self.len()` and an empty range at the end are valid.
     ///
     /// Computes in **O(1)** time.
     pub fn get_range<R: RangeBounds<usize>>(&self, range: R) -> Option<&Slice<K, V>> {
@@ -1595,7 +1597,9 @@ impl<K, V, S> IndexMap<K, V, S> {
 
     /// Returns a mutable slice of key-value pairs in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// Returns `None` if the range is out of bounds. As a half-open range,
+    /// it is in bounds when `0 <= start <= end <= self.len()`, so the full
+    /// range `0..self.len()` and an empty range at the end are valid.
     ///
     /// Computes in **O(1)** time.
     pub fn get_range_mut<R: RangeBounds<usize>>(&mut self, range: R) -> Option<&mut Slice<K, V>> {
