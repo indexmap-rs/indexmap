@@ -853,6 +853,10 @@ fn get_range() {
     #[expect(clippy::reversed_empty_ranges)]
     let result = set.get_range(2..1);
     assert!(result.is_none());
+
+    assert_eq!(set.get_range(0..set.len()).unwrap().len(), 5);
+    assert!(set.get_range(set.len()..set.len()).unwrap().is_empty());
+    assert!(set.get_range(0..=set.len()).is_none());
 }
 
 #[test]
