@@ -1268,9 +1268,27 @@ impl<T, S> IndexSet<T, S> {
 
     /// Returns a slice of values in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// The range bounds are normalized to a half-open `start..end` that must
+    /// satisfy `0 <= start <= end <= self.len()`; otherwise this returns `None`.
+    /// A start equal to `self.len()` and an excluded end equal to `self.len()`
+    /// are valid, so an empty range at `self.len()` returns an empty slice,
+    /// including when the set is empty. A reversed range, an out-of-bounds
+    /// bound, or an inclusive end of `self.len()` returns `None`.
     ///
     /// Computes in **O(1)** time.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use indexmap::IndexSet;
+    ///
+    /// let set = IndexSet::from([1, 3, 2]);
+    /// assert_eq!(set.get_range(0..2).unwrap().get_index(0), Some(&1));
+    /// assert!(set.get_range(0..set.len()).is_some());
+    /// assert!(set.get_range(set.len()..set.len()).unwrap().is_empty());
+    /// assert!(set.get_range(2..1).is_none());
+    /// assert!(set.get_range(..=set.len()).is_none());
+    /// ```
     pub fn get_range<R: RangeBounds<usize>>(&self, range: R) -> Option<&Slice<T>> {
         let entries = self.as_entries();
         let range = try_simplify_range(range, entries.len())?;

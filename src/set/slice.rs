@@ -66,7 +66,12 @@ impl<T> Slice<T> {
 
     /// Returns a slice of values in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// The range bounds are normalized to a half-open `start..end` that must
+    /// satisfy `0 <= start <= end <= self.len()`; otherwise this returns `None`.
+    /// A start equal to `self.len()` and an excluded end equal to `self.len()`
+    /// are valid, so an empty range at `self.len()` returns an empty slice,
+    /// including when the slice is empty. A reversed range, an out-of-bounds
+    /// bound, or an inclusive end of `self.len()` returns `None`.
     pub fn get_range<R: RangeBounds<usize>>(&self, range: R) -> Option<&Self> {
         let range = try_simplify_range(range, self.entries.len())?;
         self.entries.get(range).map(Self::from_slice)

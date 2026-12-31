@@ -1584,9 +1584,27 @@ impl<K, V, S> IndexMap<K, V, S> {
 
     /// Returns a slice of key-value pairs in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// The range bounds are normalized to a half-open `start..end` that must
+    /// satisfy `0 <= start <= end <= self.len()`; otherwise this returns `None`.
+    /// A start equal to `self.len()` and an excluded end equal to `self.len()`
+    /// are valid, so an empty range at `self.len()` returns an empty slice,
+    /// including when the map is empty. A reversed range, an out-of-bounds
+    /// bound, or an inclusive end of `self.len()` returns `None`.
     ///
     /// Computes in **O(1)** time.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use indexmap::IndexMap;
+    ///
+    /// let map = IndexMap::from([(1, 'a'), (3, 'b'), (2, 'c')]);
+    /// assert_eq!(map.get_range(0..2).unwrap().get_index(0), Some((&1, &'a')));
+    /// assert!(map.get_range(0..map.len()).is_some());
+    /// assert!(map.get_range(map.len()..map.len()).unwrap().is_empty());
+    /// assert!(map.get_range(2..1).is_none());
+    /// assert!(map.get_range(..=map.len()).is_none());
+    /// ```
     pub fn get_range<R: RangeBounds<usize>>(&self, range: R) -> Option<&Slice<K, V>> {
         let entries = self.as_entries();
         let range = try_simplify_range(range, entries.len())?;
@@ -1595,9 +1613,26 @@ impl<K, V, S> IndexMap<K, V, S> {
 
     /// Returns a mutable slice of key-value pairs in the given range of indices.
     ///
-    /// Valid indices are `0 <= index < self.len()`.
+    /// The range bounds are normalized to a half-open `start..end` that must
+    /// satisfy `0 <= start <= end <= self.len()`; otherwise this returns `None`.
+    /// A start equal to `self.len()` and an excluded end equal to `self.len()`
+    /// are valid, so an empty range at `self.len()` returns an empty slice,
+    /// including when the map is empty. A reversed range, an out-of-bounds
+    /// bound, or an inclusive end of `self.len()` returns `None`.
     ///
     /// Computes in **O(1)** time.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use indexmap::IndexMap;
+    ///
+    /// let mut map = IndexMap::from([(1, 'a'), (3, 'b'), (2, 'c')]);
+    /// *map.get_range_mut(0..2).unwrap().get_index_mut(0).unwrap().1 = 'x';
+    /// assert_eq!(map[&1], 'x');
+    /// assert!(map.get_range_mut(map.len()..map.len()).unwrap().is_empty());
+    /// assert!(map.get_range_mut(2..1).is_none());
+    /// ```
     pub fn get_range_mut<R: RangeBounds<usize>>(&mut self, range: R) -> Option<&mut Slice<K, V>> {
         let entries = self.as_entries_mut();
         let range = try_simplify_range(range, entries.len())?;
